@@ -50,6 +50,7 @@ canvas{width:100%;height:100%;display:block}
   <button id="creator-trigger" type="button" aria-label="Creator information">👾</button>
   <div id="ach" class="ui"><div class="at">BADGES</div><div id="ach-n"></div><ul id="ach-list"></ul><div class="lbrow"><button id="ach-close" class="ob" type="button">CLOSE</button></div></div>
   <div id="ui-bar" class="ui" data-s="start">
+    <a id="b-listen" class="ob" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">🎧 LISTEN NOW</a>
     <button id="b-pow" class="ob only-start" type="button">⚡ POWERS</button>
     <button id="b-ach" class="ob" type="button">🏅 BADGES</button>
     <button id="b-share" class="ob need-run" type="button">📸 SHARE</button>
@@ -169,10 +170,14 @@ function heart(x,y,s,col,broken){
 }
 function star(x,y,s){g.fillStyle='#ffe14d';[[2,0],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2],[4,2],[1,3],[2,3],[3,3],[1,4],[3,4]].forEach(([i,j])=>g.fillRect(x+i*s,y+j*s,s,s))}
 function glowText(t,x,y,size,col='#fff',al='center'){g.font=size+'px '+FONT;g.textAlign=al;g.shadowColor='#ff2bb8';g.shadowBlur=14;g.fillStyle=col;g.fillText(t,x,y);g.shadowBlur=0}
-function nameText(){g.save();g.font='24px Pacifico,"Brush Script MT",cursive';g.textAlign='center';g.shadowColor='#000';g.shadowOffsetY=3;g.shadowBlur=8;g.fillStyle='#3a0540';g.fillText('Nephele ♡',W/2,H-28+2);g.shadowOffsetY=0;g.shadowColor='#ff2bb8';g.shadowBlur=14;g.fillStyle='#ff5fd0';g.fillText('Nephele ♡',W/2,H-28);g.restore()}
+function nameText(){if(HIDE_NAME&&Date.now()<TARGET.getTime())return;g.save();g.font='24px Pacifico,"Brush Script MT",cursive';g.textAlign='center';g.shadowColor='#000';g.shadowOffsetY=3;g.shadowBlur=8;g.fillStyle='#3a0540';g.fillText('Nephele ♡',W/2,H-28+2);g.shadowOffsetY=0;g.shadowColor='#ff2bb8';g.shadowBlur=14;g.fillStyle='#ff5fd0';g.fillText('Nephele ♡',W/2,H-28);g.restore()}
 
 // ===== EXTRAS: leaderboard / challenge / secrets / countdown / share =====
 const TARGET=new Date(2026,11,4,0,0,0); // 4/12
+const LISTEN_URL='';   // <-- ΒΑΛΕ ΕΔΩ το link του τραγουδιού (Spotify / YouTube / smart link)
+const HIDE_NAME=false; // false = το όνομα της καλλιτέχνιδας φαίνεται πάντα
+const released=()=>Date.now()>=TARGET.getTime();
+const tag=()=>released()?'Out now ♥':'Something happens 04.12 ♥';
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let banner=null;
@@ -190,7 +195,7 @@ function countdownLines(){
 }
 function baseUrl(){return location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0]}
 async function challengeFriend(){
-  const url=baseUrl(),text='I scored '+score+' on GAME OVER ♥ Think you can beat me?';
+  const url=baseUrl()+'?beat='+score,text='I scored '+score+' on GAME OVER ♥ Think you can beat me? '+tag();
   try{if(navigator.share){await navigator.share({title:'GAME OVER',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('LINK COPIED ♥')}catch(e){prompt('Copy this link:',url)}
 }
@@ -205,12 +210,12 @@ function shareBlob(){
     c.font='64px '+FONT;c.fillText('SCORE '+score,540,1130);
     c.font='34px '+FONT;c.fillStyle='#ffd6f4';c.fillText('CAN YOU BEAT ME?',540,1480);
     c.font='26px '+FONT;c.fillText(baseUrl().replace(/^https?:\/\//,'').slice(0,34),540,1560);
-    o.toBlob(b=>res(b),'image/png');
+    c.font='34px '+FONT;c.fillStyle='#ff9be6';c.fillText(released()?'OUT NOW ♥':'04.12.2026 ♥',540,1700);o.toBlob(b=>res(b),'image/png');
   });
 }
 async function shareScore(){
   const blob=await shareBlob();if(!blob)return;
-  const file=new File([blob],'game-over-'+score+'.png',{type:'image/png'}),url=baseUrl(),text='I scored '+score+' on GAME OVER ♥ Can you beat me?';
+  const file=new File([blob],'game-over-'+score+'.png',{type:'image/png'}),url=baseUrl()+'?beat='+score,text='I scored '+score+' on GAME OVER ♥ Can you beat me? '+tag();
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('IMAGE SAVED ♥');
 }
@@ -239,7 +244,7 @@ function drawExtras(now){
 const achEl=document.getElementById('ach');
 const PU=[{k:'mag',n:'MAGNET!',l:'M',c:'#4dd2ff',d:480},{k:'shield',n:'SHIELD!',l:'S',c:'#7dff8a',d:900},{k:'dbl',n:'2X POINTS!',l:'2X',c:'#ffe14d',d:480},{k:'slow',n:'SLOW-MO!',l:'SL',c:'#c9a2ff',d:360}];
 const EVENTS=[{k:'rain',d:420,t:'BONUS RAIN!|CATCH EVERYTHING ♥'},{k:'rev',d:300,t:'GLITCH!|CONTROLS FLIPPED'},{k:'turbo',d:480,t:'TURBO!|FASTER = +1X POINTS'}];
-const ACH=[['CATCH','FIRST CATCH','Πιάσε την πρώτη καρδιά'],['HEARTS','HEART COLLECTOR','25 καρδιές σε ένα παιχνίδι'],['STARS','STAR HUNTER','5 αστέρια σε ένα παιχνίδι'],['FIRE','ON FIRE','15 σερί χωρίς να χάσεις'],['CLEAN','UNTOUCHABLE','200 πόντοι χωρίς χτύπημα'],['PU','POWER UP','Πιάσε το πρώτο power-up'],['ALLPU','FULL POWER','Και τα 4 power-ups σε ένα παιχνίδι'],['SHIELD','SHIELD SAVE','Σώσε μια ζωή με ασπίδα'],['EVENTS','EVENT SURVIVOR','Επίζησε από 3 events'],['LV5','LEVEL 5','Φτάσε επίπεδο 5'],['LEGEND','LEGEND','1000 πόντοι']];
+const ACH=[['CATCH','FIRST CATCH','Πιάσε την πρώτη καρδιά'],['HEARTS','HEART COLLECTOR','25 καρδιές σε ένα παιχνίδι'],['STARS','STAR HUNTER','5 αστέρια σε ένα παιχνίδι'],['FIRE','ON FIRE','15 σερί χωρίς να χάσεις'],['CLEAN','UNTOUCHABLE','200 πόντοι χωρίς χτύπημα'],['PU','POWER UP','Πιάσε το πρώτο power-up'],['ALLPU','FULL POWER','Και τα 4 power-ups σε ένα παιχνίδι'],['SHIELD','SHIELD SAVE','Σώσε μια ζωή με ασπίδα'],['EVENTS','EVENT SURVIVOR','Επίζησε από 3 events'],['LV5','LEVEL 5','Φτάσε επίπεδο 5'],['LEGEND','LEGEND','1000 πόντοι'],['DATE','4/12 ♥','Κρυφό badge — βρες το']];
 let achSet=new Set();try{achSet=new Set(JSON.parse(lsGet('goAch','[]')))}catch(e){}
 const fx={mag:0,shield:0,dbl:0,slow:0,rain:0,rev:0,turbo:0};
 let run={catches:0,stars:0,streak:0,hit:false,pu:new Set(),saves:0,ev:0},evNext=1200,lastEv=-1;
@@ -251,7 +256,7 @@ function ach(id){
 }
 function checkAch(){
   if(run.catches>=1)ach('CATCH');if(run.catches>=25)ach('HEARTS');if(run.stars>=5)ach('STARS');if(run.streak>=15)ach('FIRE');
-  if(score>=200&&!run.hit)ach('CLEAN');if(score>=1000)ach('LEGEND');if(lvl>=5)ach('LV5');if(run.ev>=3)ach('EVENTS');
+  if(score>=200&&!run.hit)ach('CLEAN');if(score>=1000)ach('LEGEND');if(score>=412)ach('DATE');if(lvl>=5)ach('LV5');if(run.ev>=3)ach('EVENTS');
 }
 function gotPU(i){
   const p=PU[i];fx[p.k]=p.d;run.pu.add(i);toast(p.n,1000,true);beep(700,1400,.18,'triangle',.1);
@@ -363,6 +368,7 @@ function draw(now){
     glowText('BEST '+best,W/2,358,10,'#ff9be6');
     if(blink)glowText('INSERT COIN',W/2,430,13,'#ff9be6');
     if(blink)glowText('TO CONTINUE ♥',W/2,454,13,'#ff9be6');
+    {const [a,b]=countdownLines();glowText(a,W/2,492,8,'#c9a2ff');glowText(b,W/2,514,11,'#fff')}
     nameText();
   }
   drawExtras(now);
@@ -384,6 +390,11 @@ wrap.addEventListener('pointerdown',e=>{
 addEventListener('keydown',e=>{if(creatorOpen)return;if(e.key==='m'||e.key==='M'){setMuted(!muted);return}keys[e.key]=true;if((e.key===' '||e.key==='Enter')&&state!=='play'&&(state==='start'||performance.now()-overAt>700))begin()});
 addEventListener('keyup',e=>{keys[e.key]=false});
 requestAnimationFrame(loop);
+
+// ===== campaign: beat-link banner + listen button =====
+try{const bt=parseInt(new URLSearchParams(location.search).get('beat'),10);if(bt>0&&bt<1e7)toast('SOMEONE SCORED '+bt+'|CAN YOU BEAT IT?',4500)}catch(e){}
+(function(){const a=document.getElementById('b-listen');if(!a)return;a.addEventListener('pointerdown',e=>e.stopPropagation());
+ const sync=()=>{if(released()&&LISTEN_URL){a.href=LISTEN_URL;a.style.display=''}else a.style.display='none'};sync();setInterval(sync,1000)})();
 </script>
 </body>
 </html>
